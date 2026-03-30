@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interfone Virtual NFC - Sistema Profissional</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background: #f0f2f5; min-height: 100vh; padding-bottom: 40px; }
+        
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        
+        .card { 
+            background: white; 
+            padding: 25px; 
+            border-radius: 16px; 
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08); 
+            margin-bottom: 20px; 
+            border: 1px solid #e2e8f0;
+        }
+        
+        .btn { 
+            padding: 16px 24px; 
+            border: none; 
+            border-radius: 10px; 
+            cursor: pointer; 
+            font-size: 1rem; 
+            font-weight: 700; 
+            width: 100%;
+            margin-top: 15px;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        .btn-primary { background: linear-gradient(135deg, #25d366 0%, #128C7E 100%); color: white; box-shadow: 0 4px 12px rgba(37,211,102,0.3); }
+        .btn-primary:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(37,211,102,0.4); }
+        .btn-primary:disabled { background: #cbd5e0; cursor: not-allowed; transform: none; box-shadow: none; }
+        .btn-secondary { background: #667eea; color: white; }
+        .btn-warning { background: #f59e0b; color: white; }
+        .btn-danger { background: #e53e3e; color: white; }
+        .btn-outline { background: transparent; border: 2px solid #cbd5e0; color: #4a5568; }
+        .btn-admin { background: #2d3748; color: #fbd38d; border: 2px solid #fbd38d; }
+        
+        .input-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-weight: 600; color: #2d3748; font-size: 0.95rem; }
+        input, textarea { 
+            width: 100%; 
+            padding: 14px; 
+            border: 2px solid #e2e8f0; 
+            border-radius: 10px; 
+            font-size: 1rem; 
+            transition: all 0.3s;
+        }
+        input:focus, textarea:focus { outline: none; border-color: #25d366; box-shadow: 0 0 0 3px rgba(37,211,102,0.1); }
+        
+        .hidden { display: none !important; }
+        
+        /* Admin Panel */
+        .admin-header {
+            background: linear-gradient(135deg, #2d3748 0%, #1a202c 100%);
+            color: #fbd38d;
+            padding: 30px;
+            border-radius: 16px;
+            margin-bottom: 25px;
+            text-align: center;
+            border: 2px solid #fbd38d;
+        }
+        .admin-badge {
+            display: inline-block;
+            background: #fbd38d;
+            color: #744210;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+        
+        /* Telas específicas */
+        .hero { text-align: center; padding: 40px 20px; background: linear-gradient(135deg, #25d366 0%, #128C7E 100%); color: white; border-radius: 16px; margin-bottom: 30px; }
+        .hero h1 { font-size: 1.8rem; margin-bottom: 10px; }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .badge-novo { background: #c6f6d5; color: #22543d; }
+        .badge-config { background: #bee3f8; color: #2a4365; }
+        .badge-ativo { background: #9ae6b4; color: #22543d; }
+        .badge-recovery { background: #fed7d7; color: #742a2a; }
+        .badge-bloqueado { background: #e53e3e; color: white; }
+        .badge-admin { background: #fbd38d; color: #744210; }
+        
+        .step-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            position: relative;
+        }
+        .step {
+            flex: 1;
+            text-align: center;
+            padding: 10px;
+            font-size: 0.8rem;
+            color: #a0aec0;
+            position: relative;
+            font-weight: 600;
+        }
+        .step.active { color: #25d366; }
+        .step.completed { color: #2d3748; }
+        .step::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            right: -50%;
+            width: 100%;
+            height: 2px;
+            background: #e2e8f0;
+            z-index: -1;
+        }
+        .step:last-child::after { display: none; }
+        
+        .alert {
+            padding: 16px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 0.95rem;
+            border-left: 4px solid;
+        }
+        .alert-info { background: #e6fffa; border-color: #38b2ac; color: #234e52; }
+        .alert-warning { background: #fffbeb; border-color: #f59e0b; color: #744210; }
+        .alert-danger { background: #fed7d7; border-color: #e53e3e; color: #742a2a; }
+        .alert-success { background: #c6f6d5; border-color: #48bb78; color: #22543d; }
+        
+        .code-box {
+            background: #1a202c;
+            color: #4fd1c5;
+            padding: 20px;
+            border-radius: 12px;
+            font-family: 'Courier New', monospace;
+            font-size: 1.2rem;
+            text-align: center;
+            letter-spacing: 8px;
+            margin: 20px 0;
+            border: 2px solid #4fd1c5;
+            position: relative;
+        }
+        
+        .link-box {
+            background: #2d3748;
+            color: #81e6d9;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 0.75rem;
+            word-break: break-all;
+            margin: 15px 0;
+            border: 1px solid #4a5568;
+        }
+        
+        .contato-row { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr auto; 
+            gap: 10px; 
+            margin-bottom: 12px; 
+            padding: 15px;
+            background: #f7fafc;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+        }
+        .btn-del { 
+            width: 40px; 
+            height: 40px; 
+            background: #fc8181; 
+            color: white; 
+            border: none; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .locked-screen { text-align: center; padding: 40px 20px; }
+        .big-icon { font-size: 4rem; margin-bottom: 20px; }
+        
+        .recovery-code-display {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin: 20px 0;
+            text-align: center;
+        }
+        .recovery-code-number {
+            font-size: 2rem;
+            font-weight: bold;
+            letter-spacing: 10px;
+            font-family: monospace;
+            background: rgba(255,255,255,0.2);
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            display: inline-block;
+        }
+        
+        .pin-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            max-width: 280px;
+            margin: 25px auto;
+        }
+        .pin-input {
+            width: 100%;
+            height: 60px;
+            text-align: center;
+            font-size: 1.5rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        .pin-input:focus { border-color: #25d366; transform: scale(1.05); }
+        
+        .contador-usos {
+            display: inline-block;
+            background: rgba(255,255,255,0.3);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            margin-top: 10px;
+        }
+        
+        .timer-recuperacao {
+            background: #fffbeb;
+            border: 2px solid #f6e05e;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: center;
+        }
+        .timer-display {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #975a16;
+            font-family: monospace;
+            margin: 10px 0;
+        }
+        
+        /* PIN Footer na Transmissão */
+        .pin-footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(45, 55, 72, 0.95);
+            color: #fbd38d;
+            padding: 15px;
+            text-align: center;
+            font-size: 0.9rem;
+            border-top: 3px solid #fbd38d;
+            backdrop-filter: blur(10px);
+            z-index: 1000;
+        }
+        .pin-footer strong {
+            font-size: 1.2rem;
+            letter-spacing: 2px;
+            display: block;
+            margin-top: 5px;
+        }
+        
+        .contato-card {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 20px;
+            margin-bottom: 15px;
+            background: white;
+            border-radius: 12px;
+            text-decoration: none;
+            color: inherit;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+            transition: all 0.3s;
+            border: 2px solid transparent;
+        }
+        .contato-card:hover { border-color: #25d366; transform: translateX(5px); }
+        .avatar { 
+            width: 55px; 
+            height: 55px; 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+            border-radius: 50%; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            color: white; 
+            font-weight: bold; 
+            font-size: 1.3rem; 
+        }
+        .wa-icon { 
+            width: 45px; 
+            height: 45px; 
+            background: #25d366; 
+            border-radius: 50%; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            color: white; 
+            font-size: 1.2rem;
+        }
+        
+        /* Área do Admin - Gerar Link Reset */
+        .admin-form {
+            background: #f7fafc;
+            padding: 20px;
+            border-radius: 12px;
+            border: 2px solid #e2e8f0;
+            margin-bottom: 20px;
+        }
+        
+        /* Tela de Bloqueio Permanente */
+        .bloqueio-permanente {
+            background: #fed7d7;
+            border: 3px solid #e53e3e;
+            color: #742a2a;
+            padding: 30px;
+            border-radius: 16px;
+            text-align: center;
+        }
+        .bloqueio-permanente .big-icon {
+            color: #e53e3e;
+            font-size: 5rem;
+        }
+        
+        @media (max-width: 600px) {
+            .container { padding: 15px; }
+            .hero h1 { font-size: 1.5rem; }
+            .pin-grid { max-width: 240px; gap: 8px; }
+            .pin-input { height: 55px; font-size: 1.3rem; }
+            .recovery-code-number { font-size: 1.5rem; letter-spacing: 5px; }
+            .pin-footer { font-size: 0.8rem; padding: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ========================================== -->
+<!-- TELA ADMIN (ACESSÍVEL VIA #admin=3009) -->
+<!-- ========================================== -->
+<div id="telaAdmin" class="hidden">
+    <div class="container">
+        <div class="admin-header">
+            <div class="admin-badge">🔧 MODO ADMINISTRADOR</div>
+            <h1>Gerador de Links Reset</h1>
+            <p style="opacity: 0.8; font-size: 0.9rem;">Gere links universais para reconfigurar tags de clientes</p>
+        </div>
+        
+        <div class="card">
+            <div class="alert alert-warning">
+                <strong>⚠️ Atenção:</strong> Esta área é restrita. Você pode gerar links para resetar tags de clientes que perderam acesso.
+            </div>
+            
+            <div class="admin-form">
+                <h3 style="margin-bottom: 20px; color: #2d3748;">Dados do Cliente</h3>
+                
+                <div class="input-group">
+                    <label>Nome da Casa/Apartamento</label>
+                    <input type="text" id="adminNome" placeholder="Ex: Casa do João" maxlength="25">
+                </div>
+
+                <div class="input-group">
+                    <label>Mensagem para Visitantes</label>
+                    <textarea id="adminMensagem" rows="2" maxlength="80">Olá! Tem alguém na sua porta.</textarea>
+                </div>
+
+                <h3 style="margin: 20px 0 15px; color: #2d3748;">Contatos WhatsApp</h3>
+                
+                <div id="adminListaContatos">
+                    <div class="contato-row">
+                        <input type="text" placeholder="Nome" class="admin-nome" maxlength="15">
+                        <input type="tel" placeholder="WhatsApp + DDD" class="admin-tel" maxlength="13">
+                        <button class="btn-del" onclick="this.parentElement.remove()">×</button>
+                    </div>
+                </div>
+                
+                <button onclick="adminAdicionarContato()" style="width: 100%; padding: 12px; background: #edf2f7; border: 2px dashed #cbd5e0; border-radius: 8px; cursor: pointer; color: #4a5568; font-weight: 600; margin-bottom: 20px;">
+                    + Adicionar Contato
+                </button>
+                
+                <div class="input-group" style="background: #fffbeb; padding: 15px; border-radius: 10px; border: 2px solid #f6e05e;">
+                    <label style="color: #975a16;">PIN do Cliente (4 dígitos)</label>
+                    <input type="text" id="adminPin" maxlength="4" placeholder="Ex: 1234" style="font-size: 1.3rem; letter-spacing: 8px; text-align: center; font-weight: bold;">
+                    <small style="color: #975a16; display: block; margin-top: 8px;">
+                        Digite o PIN que o cliente te passou para gerar o link de reset.
+                    </small>
+                </div>
+            </div>
+
+            <button onclick="adminGerarLink()" class="btn btn-admin">
+                ⚡ Gerar Link de Reset para Cliente
+            </button>
+            
+            <div id="adminResultado" class="hidden" style="margin-top: 25px; padding: 20px; background: #1a202c; border-radius: 12px; border: 2px solid #fbd38d;">
+                <h4 style="color: #fbd38d; margin-bottom: 10px;">🔗 Link Gerado:</h4>
+                <div id="adminLinkDisplay" class="link-box" style="background: rgba(255,255,255,0.1); color: #4fd1c5; border: 1px solid #4fd1c5;"></div>
+                
+                <button onclick="adminCopiarLink()" class="btn btn-primary" style="margin-top: 10px;">
+                    📋 Copiar Link
+                </button>
+                
+                <button onclick="adminEnviarWhatsApp()" class="btn btn-secondary" style="margin-top: 10px;">
+                    📱 Enviar via WhatsApp
+                </button>
+                
+                <div style="margin-top: 15px; padding: 15px; background: rgba(251, 211, 141, 0.2); border-radius: 8px; font-size: 0.85rem; color: #fbd38d;">
+                    <strong>Instruções para o cliente:</strong><br>
+                    1. Copie o link acima<br>
+                    2. Abra o app NFC Tools<br>
+                    3. Cole o link em URL/URI<br>
+                    4. Grave na tag NFC (vai sobrescrever a anterior)<br>
+                    5. Pronto!
+                </div>
+            </div>
+            
+            <button onclick="voltarCliente()" class="btn btn-outline" style="margin-top: 20px;">
+                ← Voltar ao Modo Cliente
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================== -->
+<!-- SISTEMA NORMAL (CLIENTE) -->
+<!-- ========================================== -->
+<div id="sistemaCliente">
+
+    <!-- TELA INICIAL -->
+    <div id="telaBoasVindas" class="container hidden">
+        <div class="hero">
+            <div style="font-size: 3.5rem; margin-bottom: 15px;">📲</div>
+            <h1>Interfone Virtual NFC</h1>
+            <p style="opacity: 0.95; font-size: 1.1rem;">Configure em 3 minutos. Use para sempre.</p>
+        </div>
+        
+        <div class="card" style="text-align: center;">
+            <div class="status-badge badge-novo">✨ Produto Novo</div>
+            
+            <p style="color: #4a5568; margin-bottom: 25px; line-height: 1.6; font-size: 1.05rem;">
+                Bem-vindo! Vamos ativar seu interfone virtual. 
+                Você precisará da <strong>Tag NFC</strong> incluída na caixa.
+            </p>
+            
+            <div style="display: grid; gap: 12px; margin-bottom: 25px;">
+                <div style="display: flex; align-items: center; gap: 15px; padding: 15px; background: #f7fafc; border-radius: 10px; text-align: left;">
+                    <div style="min-width: 40px; height: 40px; background: #25d366; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold;">1</div>
+                    <div>
+                        <strong style="color: #2d3748;">Cadastre seus dados</strong><br>
+                        <small style="color: #718096;">Nome da casa e contatos WhatsApp</small>
+                    </div>
+                </div>
+                
+                <div style="display: flex; align-items: center; gap: 15px; padding: 15px; background: #f7fafc; border-radius: 10px; text-align: left;">
+                    <div style="min-width: 40px; height: 40px; background: #25d366; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold;">2</div>
+                    <div>
+                        <strong style="color: #2d3748;">Grave na Tag NFC</strong><br>
+                        <small style="color: #718096;">Use o app NFC Tools (incluso no manual)</small>
+                    </div>
+                </div>
+                
+                <div style="display: flex; align-items: center; gap: 15px; padding: 15px; background: #f7fafc; border-radius: 10px; text-align: left;">
+                    <div style="min-width: 40px; height: 40px; background: #25d366; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold;">3</div>
+                    <div>
+                        <strong style="color: #2d3748;">Ative e proteja</strong><br>
+                        <small style="color: #718096;">Sistema bloqueia automaticamente após uso</small>
+                    </div>
+                </div>
+            </div>
+            
+            <button class="btn btn-primary" onclick="iniciarAtivacao()" style="font-size: 1.1rem;">
+                🚀 Iniciar Ativação
+            </button>
+            
+            <div style="margin-top: 25px; padding: 15px; background: #fffbeb; border-radius: 8px; font-size: 0.85rem; color: #975a16;">
+                <strong>⚠️ Importante:</strong> Esta ativação só pode ser feita <strong>uma vez</strong> neste celular. 
+                Anote o <strong>Código de Recuperação</strong> que será mostrado ao final.
+            </div>
+        </div>
+    </div>
+
+    <!-- TELA CADASTRO -->
+    <div id="telaCadastro" class="container hidden">
+        <div class="step-bar">
+            <div class="step active">Dados</div>
+            <div class="step">Link</div>
+            <div class="step">Ativar</div>
+        </div>
+        
+        <div class="card">
+            <div class="status-badge badge-config">⚙️ Configuração</div>
+            
+            <h2 style="margin-bottom: 20px; color: #2d3748;">Configure seu Interfone</h2>
+            
+            <div class="alert alert-info">
+                💡 Use nomes curtos para economizar espaço na Tag NFC (limite: 504 bytes).
+            </div>
+
+            <div class="input-group">
+                <label>🏠 Nome da Casa/Apartamento</label>
+                <input type="text" id="nomeLocal" placeholder="Ex: Casa dos Silva, Apt 42" maxlength="25">
+            </div>
+
+            <div class="input-group">
+                <label>💬 Mensagem para Visitantes</label>
+                <textarea id="mensagemPadrao" rows="2" maxlength="80">Olá! Tem alguém na sua porta.</textarea>
+                <small style="color: #718096; font-size: 0.8rem;">Enviada automaticamente no WhatsApp do visitante</small>
+            </div>
+
+            <hr style="margin: 25px 0; border: none; border-top: 2px solid #e2e8f0;">
+            
+            <h3 style="margin-bottom: 15px; color: #2d3748;">👥 Contatos para Receber Chamadas</h3>
+            
+            <div id="listaContatos">
+                <div class="contato-row">
+                    <input type="text" placeholder="Nome" class="cad-nome" maxlength="15">
+                    <input type="tel" placeholder="WhatsApp + DDD" class="cad-telefone" maxlength="13">
+                    <button class="btn-del" onclick="removerContato(this)">×</button>
+                </div>
+            </div>
+            
+            <button onclick="adicionarContato()" style="width: 100%; padding: 12px; background: #edf2f7; border: 2px dashed #cbd5e0; border-radius: 8px; cursor: pointer; color: #4a5568; font-weight: 600; margin-bottom: 20px;">
+                + Adicionar Contato
+            </button>
+            
+            <div class="input-group" style="background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%); padding: 20px; border-radius: 10px; border: 2px solid #f6e05e;">
+                <label style="color: #975a16;">🔐 Crie seu PIN de Segurança (4 dígitos)</label>
+                <input type="password" id="pinCliente" maxlength="4" placeholder="Ex: 1234" style="font-size: 1.3rem; letter-spacing: 8px; text-align: center; font-weight: bold; background: white;">
+                <small style="color: #975a16; display: block; margin-top: 8px; font-size: 0.85rem;">
+                    ⚠️ <strong>IMPORTANTE:</strong> Anote este PIN! Será necessário para alterar configurações no futuro. Ele aparecerá na tela de chamada.
+                </small>
+            </div>
+
+            <button onclick="gerarLink()" class="btn btn-primary" style="margin-top: 25px;">
+                ✅ Concluir e Gerar Link
+            </button>
+        </div>
+    </div>
+
+    <!-- TELA LINK GERADO -->
+    <div id="telaLink" class="container hidden">
+        <div class="step-bar">
+            <div class="step completed">Dados</div>
+            <div class="step active">Link</div>
+            <div class="step">Ativar</div>
+        </div>
+        
+        <div class="card">
+            <div class="status-badge badge-config">🔗 Link Gerado</div>
+            
+            <h2 style="margin-bottom: 15px; color: #2d3748;">Grave na Tag NFC</h2>
+            
+            <div class="alert alert-warning">
+                <strong>📱 Próximo passo:</strong> Use o app <strong>NFC Tools</strong> (baixe na Play Store/App Store) para gravar este link na Tag NFC que acompanha o produto.
+            </div>
+
+            <div class="link-box" id="linkGeradoDisplay"></div>
+            
+            <button onclick="copiarLink()" class="btn btn-secondary">
+                📋 Copiar Link
+            </button>
+            
+            <div style="background: #f7fafc; padding: 20px; border-radius: 10px; margin: 20px 0;">
+                <h4 style="margin-bottom: 10px; color: #2d3748; font-size: 1rem;">📖 Como gravar:</h4>
+                <ol style="margin-left: 20px; color: #4a5568; line-height: 1.8; font-size: 0.95rem;">
+                    <li>Baixe o app <strong>NFC Tools</strong></li>
+                    <li>Abra → Escrever → Adicionar registro</li>
+                    <li>Selecione <strong>URL / URI</strong></li>
+                    <li>Cole o link acima e salve</li>
+                    <li>Aproxime a Tag NFC do celular (costas do aparelho)</li>
+                    <li>Aguarde a confirmação de gravação</li>
+                    <li>Cole a tag na sua porta</li>
+                </ol>
+            </div>
+            
+            <div style="background: #fff5f5; border: 2px solid #fc8181; padding: 20px; border-radius: 10px; margin-bottom: 20px;">
+                <h4 style="color: #c53030; margin-bottom: 10px; font-size: 1rem;">⚠️ Antes de Ativar:</h4>
+                <ul style="margin-left: 20px; color: #742a2a; font-size: 0.9rem; line-height: 1.6;">
+                    <li>Teste o link clicando nele acima</li>
+                    <li>Verifique se os contatos estão corretos</li>
+                    <li>Após ativar, <strong>não será possível gerar novos links</strong> neste dispositivo</li>
+                                       <li>O sistema funcionará apenas com a tag gravada</li>
+                </ul>
+            </div>
+
+            <button onclick="ativarESalvar()" class="btn btn-danger" style="font-size: 1.1rem;">
+                🚀 ATIVAR SISTEMA E BLOQUEAR
+            </button>
+            
+            <button onclick="voltarCadastro()" class="btn btn-outline" style="margin-top: 10px;">
+                ← Voltar e Corrigir Dados
+            </button>
+        </div>
+    </div>
+
+    <!-- TELA ATIVADO + CÓDIGO RECUPERAÇÃO -->
+    <div id="telaAtivado" class="container hidden">
+        <div class="card" style="text-align: center; border: 3px solid #48bb78;">
+            <div class="big-icon" style="color: #48bb78;">✅</div>
+            
+            <div class="status-badge badge-ativo">🎉 Sistema Ativado</div>
+            
+            <h2 style="color: #2d3748; margin-bottom: 15px;">Seu Interfone está Pronto!</h2>
+            
+            <p style="color: #718096; margin-bottom: 25px; line-height: 1.6;">
+                O sistema foi configurado e <strong>bloqueado com segurança</strong>.<br>
+                Aproxime a Tag NFC da porta para usar.
+            </p>
+            
+            <!-- CÓDIGO DE RECUPERAÇÃO -->
+            <div class="recovery-code-display">
+                <div style="font-size: 0.9rem; opacity: 0.9; margin-bottom: 10px;">🔐 SEU CÓDIGO DE RECUPERAÇÃO</div>
+                <div class="recovery-code-number" id="codigoRecuperacaoDisplay">--------</div>
+                <div style="font-size: 0.85rem; opacity: 0.9; margin-top: 10px;">
+                    Impresso no manual • Único • Guarde com segurança
+                </div>
+                <div class="contador-usos">
+                    Usos restantes: <span id="contadorUsos">3</span>/3
+                </div>
+            </div>
+            
+            <div class="alert alert-success" style="text-align: left;">
+                <strong>📋 Instruções de uso:</strong>
+                <ol style="margin-left: 20px; margin-top: 10px; line-height: 1.8;">
+                    <li>Aproxime o celular visitante da Tag NFC na porta</li>
+                    <li>Toque na notificação que aparecer</li>
+                    <li>Escolha o contato para enviar mensagem no WhatsApp</li>
+                </ol>
+            </div>
+            
+            <div class="alert alert-warning" style="text-align: left;">
+                <strong>⚠️ Proteções Ativas:</strong><br>
+                • 3 tentativas de recuperação<br>
+                • Bloqueio após 24h de ativação<br>
+                • Vinculado a este dispositivo<br>
+                • <strong>Sem código:</strong> contate suporte com seu PIN
+            </div>
+            
+            <button onclick="finalizar()" class="btn btn-primary" style="margin-top: 10px;">
+                👍 Entendido, Finalizar
+            </button>
+        </div>
+    </div>
+
+    <!-- TELA BLOQUEADA (USO NORMAL) -->
+    <div id="telaBloqueada" class="container hidden">
+        <div class="card locked-screen">
+            <div class="big-icon" style="color: #25d366;">🏠</div>
+            
+            <div class="status-badge badge-ativo">✅ Sistema Ativo</div>
+            
+            <h2 style="color: #2d3748; margin-bottom: 15px;">Interfone Virtual Pronto</h2>
+            
+            <p style="color: #718096; margin-bottom: 30px; line-height: 1.6;">
+                Seu sistema está configurado e protegido.<br>
+                Aproxime a Tag NFC para receber visitas.
+            </p>
+            
+            <div style="background: #e6fffa; padding: 25px; border-radius: 12px; margin-bottom: 25px; text-align: left;">
+                <h4 style="color: #234e52; margin-bottom: 15px;">💡 Como usar:</h4>
+                <ol style="margin-left: 20px; color: #2c7a7b; line-height: 2;">
+                    <li>Visitante aproxima celular da Tag NFC na porta</li>
+                    <li>Toque no link da notificação</li>
+                    <li>Escolha quem chamar no WhatsApp</li>
+                    <li>Pronto! Mensagem enviada automaticamente</li>
+                </ol>
+            </div>
+            
+            <div style="background: #edf2f7; padding: 20px; border-radius: 10px; margin-bottom: 20px;">
+                <h4 style="color: #4a5568; margin-bottom: 10px; font-size: 1rem;">🔐 Precisa alterar algo?</h4>
+                <p style="font-size: 0.9rem; color: #718096; margin-bottom: 15px;">
+                    Use seu Código de Recuperação (3 tentativas) ou entre em contato com o suporte informando seu PIN.
+                </p>
+                <button onclick="irParaRecuperacao()" class="btn btn-outline" style="margin: 0;">
+                    Desbloquear com Código
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TELA BLOQUEIO PERMANENTE (APÓS 3 TENTATIVAS) -->
+    <div id="telaBloqueioPermanente" class="container hidden">
+        <div class="card bloqueio-permanente">
+            <div class="big-icon">🚫</div>
+            
+            <div class="status-badge badge-bloqueado">SISTEMA BLOQUEADO</div>
+            
+            <h2 style="margin-bottom: 15px;">Acesso Bloqueado</h2>
+            
+            <p style="margin-bottom: 25px; line-height: 1.6;">
+                Você esgotou todas as tentativas de recuperação (3/3).<br>
+                O sistema foi bloqueado permanentemente neste dispositivo.
+            </p>
+            
+            <div style="background: white; padding: 20px; border-radius: 10px; margin-bottom: 25px; text-align: left; color: #4a5568;">
+                <h4 style="margin-bottom: 10px; color: #e53e3e;">⚠️ O que aconteceu?</h4>
+                <ul style="margin-left: 20px; line-height: 1.8;">
+                    <li>Código de recuperação usado 3 vezes</li>
+                    <li>Tentativas esgotadas</li>
+                    <li>Dispositivo bloqueado para novas configurações</li>
+                </ul>
+            </div>
+            
+            <div style="background: #fffbeb; padding: 20px; border-radius: 10px; margin-bottom: 25px; border: 2px solid #f6e05e;">
+                <h4 style="color: #975a16; margin-bottom: 10px;">🔧 Como resolver?</h4>
+                <p style="font-size: 0.9rem; color: #744210; line-height: 1.6;">
+                    Entre em contato com o suporte técnico informando:<br>
+                    • Seu PIN (4 dígitos - visível na tela de chamada)<br>
+                    • Número de série do produto<br>
+                    • Comprovante de compra
+                </p>
+            </div>
+            
+            <button onclick="window.open('https://wa.me/SEUNUMERO?text=Olá! Meu sistema foi bloqueado. Meu PIN é: [DIGITE]', '_blank')" class="btn btn-warning">
+                📞 Falar com Suporte
+            </button>
+        </div>
+    </div>
+
+    <!-- TELA RECUPERAÇÃO -->
+    <div id="telaRecuperacao" class="container hidden">
+        <div class="card">
+            <div class="status-badge badge-recovery">🔐 Recuperação de Acesso</div>
+            
+            <h2 style="color: #2d3748; margin-bottom: 15px;">Desbloquear Sistema</h2>
+            
+            <div id="areaTimer" class="timer-recuperacao hidden">
+                <div style="color: #975a16; font-weight: 600; margin-bottom: 10px;">⏰ Aguarde o tempo de segurança</div>
+                <p style="color: #b7791f; font-size: 0.9rem; margin-bottom: 10px;">
+                    Por segurança, você só pode recuperar após 24h da ativação.
+                </p>
+                <div class="timer-display" id="timerDisplay">24:00:00</div>
+                <small style="color: #975a16;">Tempo restante para desbloqueio</small>
+            </div>
+            
+            <div id="areaCodigo">
+                <p style="color: #4a5568; margin-bottom: 20px; text-align: center;">
+                    Digite o <strong>Código de Recuperação</strong> de 8 dígitos<br>
+                    (impresso no manual do produto):
+                </p>
+                
+                <div class="pin-grid" style="max-width: 320px; grid-template-columns: repeat(8, 1fr);">
+                    <input type="text" class="pin-input" maxlength="1" data-index="0" style="font-size: 1.2rem;">
+                    <input type="text" class="pin-input" maxlength="1" data-index="1" style="font-size: 1.2rem;">
+                    <input type="text" class="pin-input" maxlength="1" data-index="2" style="font-size: 1.2rem;">
+                    <input type="text" class="pin-input" maxlength="1" data-index="3" style="font-size: 1.2rem;">
+                    <input type="text" class="pin-input" maxlength="1" data-index="4" style="font-size: 1.2rem;">
+                    <input type="text" class="pin-input" maxlength="1" data-index="5" style="font-size: 1.2rem;">
+                    <input type="text" class="pin-input" maxlength="1" data-index="6" style="font-size: 1.2rem;">
+                    <input type="text" class="pin-input" maxlength="1" data-index="7" style="font-size: 1.2rem;">
+                </div>
+                
+                <div id="erroRecuperacao" class="alert alert-danger hidden" style="margin-top: 20px;">
+                    Código incorreto. Tente novamente.
+                </div>
+                
+                <div id="infoUsos" style="text-align: center; margin: 15px 0; color: #718096; font-size: 0.9rem;">
+                    Tentativas restantes: <strong id="usosRestantes">3</strong>/3
+                </div>
+                
+                <button onclick="verificarCodigoRecuperacao()" class="btn btn-primary">
+                    🔓 Verificar e Desbloquear
+                </button>
+            </div>
+            
+            <button onclick="voltarBloqueado()" class="btn btn-outline" style="margin-top: 15px;">
+                Cancelar e Voltar
+            </button>
+        </div>
+    </div>
+
+    <!-- TELA TRANSMISSÃO (COM PIN NO FOOTER) -->
+    <div id="telaTransmissao" class="hidden">
+        <div style="background: linear-gradient(135deg, #25d366 0%, #128C7E 100%); color: white; padding: 30px 20px; text-align: center;">
+            <h1 id="tituloTransmissao" style="font-size: 1.6rem; margin-bottom: 8px;">🏠 Interfone Virtual</h1>
+            <p id="subtituloTransmissao" style="opacity: 0.9; font-size: 0.95rem;">Toque abaixo para chamar</p>
+        </div>
+        <div class="container" style="padding-top: 25px; padding-bottom: 80px;">
+            <div id="listaContatosTransmissao"></div>
+            
+            <div style="text-align: center; margin-top: 40px; padding: 20px; color: #a0aec0; font-size: 0.85rem;">
+                <p>Interfone Virtual NFC®</p>
+                <p style="margin-top: 5px;">Sistema de Chamada via WhatsApp</p>
+            </div>
+        </div>
+        
+        <!-- PIN VISÍVEL NO CANTO INFERIOR -->
+        <div id="pinFooter" class="pin-footer hidden">
+            🔐 PIN desta unidade: <strong id="pinDisplay">----</strong>
+            <small style="display: block; margin-top: 4px; opacity: 0.8;">Anote para não esquecer!</small>
+        </div>
+    </div>
+
+</div>
+
+<script>
+// CONFIGURAÇÕES
+const CHAVE_ADMIN = "3009";
+const STORAGE_PREFIX = 'intf_';
+const KEYS = {
+    STATUS: STORAGE_PREFIX + 'status',
+    DADOS: STORAGE_PREFIX + 'dados',
+    PIN: STORAGE_PREFIX + 'pin',
+    RECOVERY_CODE: STORAGE_PREFIX + 'recovery_code',
+    RECOVERY_USES: STORAGE_PREFIX + 'recovery_uses',
+    ACTIVATION_TIME: STORAGE_PREFIX + 'activation_time',
+    DEVICE_ID: STORAGE_PREFIX + 'device_id',
+    BLOCKED: STORAGE_PREFIX + 'blocked' // Novo: bloqueio permanente
+};
+
+const TEMPO_ESPERA_HORAS = 24;
+const MAX_USOS_RECUPERACAO = 3;
+
+// INICIALIZAÇÃO
+window.onload = function() {
+    const hash = window.location.hash;
+    
+    // Verifica se é modo admin
+    if (hash.includes(`admin=${CHAVE_ADMIN}`)) {
+        document.getElementById('telaAdmin').classList.remove('hidden');
+        document.getElementById('sistemaCliente').classList.add('hidden');
+        return;
+    }
+    
+    // Verifica se é modo visitante
+    if (hash.includes('dados=')) {
+        mostrarTransmissao();
+        return;
+    }
+    
+    // Verifica se está bloqueado permanentemente
+    if (localStorage.getItem(KEYS.BLOCKED) === 'true') {
+        mostrarBloqueioPermanente();
+        return;
+    }
+    
+    // Fluxo normal
+    verificarStatusCliente();
+};
+
+function gerarDeviceID() {
+    return btoa(navigator.userAgent).substring(0, 20);
+}
+
+// FUNÇÕES ADMIN
+function adminAdicionarContato() {
+    const container = document.getElementById('adminListaContatos');
+    const div = document.createElement('div');
+    div.className = 'contato-row';
+    div.innerHTML = `
+        <input type="text" placeholder="Nome" class="admin-nome" maxlength="15">
+        <input type="tel" placeholder="WhatsApp + DDD" class="admin-tel" maxlength="13">
+        <button class="btn-del" onclick="this.parentElement.remove()">×</button>
+    `;
+    container.appendChild(div);
+}
+
+function adminColetarDados() {
+    const contatos = [];
+    document.querySelectorAll('.admin-nome').forEach((nomeInput, i) => {
+        const telInput = document.querySelectorAll('.admin-tel')[i];
+        const nome = nomeInput.value.trim();
+        let tel = telInput.value.replace(/\D/g, '');
+        
+        if (nome && tel) {
+            if (!tel.startsWith('55')) tel = '55' + tel;
+            contatos.push({ n: nome.substring(0,15), t: tel });
+        }
+    });
+    
+    return {
+        n: document.getElementById('adminNome').value.trim() || 'Interfone',
+        m: document.getElementById('adminMensagem').value.trim() || 'Olá! Tem alguém na porta.',
+        c: contatos,
+        p: document.getElementById('adminPin').value || '0000'
+    };
+}
+
+function adminGerarLink() {
+    const pin = document.getElementById('adminPin').value;
+    
+    if (pin.length !== 4) {
+        alert('Digite o PIN de 4 dígitos do cliente!');
+        return;
+    }
+    
+    const dados = adminColetarDados();
+    
+    if (dados.c.length === 0) {
+        alert('Adicione pelo menos um contato!');
+        return;
+    }
+    
+    const encoded = encodeData(dados);
+    const link = `${window.location.origin}${window.location.pathname}#dados=${encoded}`;
+    
+    document.getElementById('adminResultado').classList.remove('hidden');
+    document.getElementById('adminLinkDisplay').textContent = link;
+    document.getElementById('adminResultado').scrollIntoView({ behavior: 'smooth' });
+}
+
+function adminCopiarLink() {
+    const link = document.getElementById('adminLinkDisplay').textContent;
+    navigator.clipboard.writeText(link).then(() => {
+        alert('✅ Link copiado!');
+    });
+}
+
+function adminEnviarWhatsApp() {
+    const link = document.getElementById('adminLinkDisplay').textContent;
+    const mensagem = `Olá! Aqui está seu novo link para o Interfone Virtual NFC:\n\n${link}\n\nComo usar:\n1. Baixe o app "NFC Tools"\n2. Abra o app → Escrever → URL/URI\n3. Cole o link acima\n4. Aproxime sua Tag NFC\n5. Pronto!`;
+    
+    const url = `https://wa.me/?text=${encodeURIComponent(mensagem)}`;
+    window.open(url, '_blank');
+}
+
+function voltarCliente() {
+    window.location.hash = '';
+    location.reload();
+}
+
+// FLUXO CLIENTE
+function verificarStatusCliente() {
+    const status = localStorage.getItem(KEYS.STATUS) || 'novo';
+    const deviceId = localStorage.getItem(KEYS.DEVICE_ID);
+    const currentDevice = gerarDeviceID();
+    
+    if (status !== 'novo' && deviceId && deviceId !== currentDevice) {
+        mostrarBloqueado();
+        return;
+    }
+    
+    switch(status) {
+        case 'novo':
+            mostrarBoasVindas();
+            break;
+        case 'configurando':
+            retomarConfiguracao();
+            break;
+        case 'ativo':
+            mostrarBloqueado();
+            break;
+        default:
+            mostrarBoasVindas();
+    }
+}
+
+function mostrarBloqueioPermanente() {
+    esconderTodasCliente();
+    document.getElementById('telaBloqueioPermanente').classList.remove('hidden');
+}
+
+function esconderTodasCliente() {
+    const telas = ['telaBoasVindas', 'telaCadastro', 'telaLink', 'telaAtivado', 'telaBloqueada', 'telaRecuperacao', 'telaTransmissao', 'telaBloqueioPermanente'];
+    telas.forEach(id => document.getElementById(id).classList.add('hidden'));
+    document.getElementById('sistemaCliente').classList.remove('hidden');
+}
+
+function mostrarBoasVindas() {
+    esconderTodasCliente();
+    document.getElementById('telaBoasVindas').classList.remove('hidden');
+}
+
+function iniciarAtivacao() {
+    localStorage.setItem(KEYS.STATUS, 'configurando');
+    localStorage.setItem(KEYS.DEVICE_ID, gerarDeviceID());
+    mostrarCadastro();
+}
+
+function mostrarCadastro() {
+    esconderTodasCliente();
+    document.getElementById('telaCadastro').classList.remove('hidden');
+    if (document.querySelectorAll('.cad-nome').length === 0) adicionarContato();
+}
+
+function retomarConfiguracao() {
+    if (confirm("Você tinha uma configuração em andamento. Deseja continuar?")) {
+        mostrarCadastro();
+    } else {
+        localStorage.setItem(KEYS.STATUS, 'novo');
+        localStorage.removeItem(KEYS.DADOS);
+        mostrarBoasVindas();
+    }
+}
+
+function adicionarContato() {
+    const container = document.getElementById('listaContatos');
+    const div = document.createElement('div');
+    div.className = 'contato-row';
+    div.innerHTML = `
+        <input type="text" placeholder="Nome" class="cad-nome" maxlength="15">
+        <input type="tel" placeholder="WhatsApp + DDD" class="cad-telefone" maxlength="13">
+        <button class="btn-del" onclick="this.parentElement.remove()">×</button>
+    `;
+    container.appendChild(div);
+}
+
+function removerContato(btn) {
+    btn.parentElement.remove();
+}
+
+function coletarDados() {
+    const contatos = [];
+    document.querySelectorAll('.cad-nome').forEach((nomeInput, i) => {
+        const telInput = document.querySelectorAll('.cad-telefone')[i];
+        const nome = nomeInput.value.trim();
+        let tel = telInput.value.replace(/\D/g, '');
+        
+        if (nome && tel) {
+            if (!tel.startsWith('55')) tel = '55' + tel;
+            contatos.push({ n: nome.substring(0,15), t: tel });
+        }
+    });
+    
+    const pin = document.getElementById('pinCliente').value;
+    
+    return {
+        n: document.getElementById('nomeLocal').value.trim() || 'Minha Casa',
+        m: document.getElementById('mensagemPadrao').value.trim() || 'Olá! Tem alguém na porta.',
+        c: contatos,
+        p: pin
+    };
+}
+
+function encodeData(data) {
+    try {
+        return btoa(JSON.stringify(data))
+            .replace(/\+/g, '-')
+            .replace(/\//g, '_')
+            .replace(/=/g, '');
+    } catch(e) { return null; }
+}
+
+function decodeData(str) {
+    try {
+        str = str.replace(/-/g, '+').replace(/_/g, '/');
+        while (str.length % 4) str += '=';
+        return JSON.parse(atob(str));
+    } catch(e) { return null; }
+}
+
+function gerarLink() {
+    const dados = coletarDados();
+    const pin = document.getElementById('pinCliente').value;
+    
+    if (dados.c.length === 0) { alert('Adicione um contato!'); return; }
+    if (pin.length !== 4) { alert('PIN deve ter 4 dígitos!'); return; }
+    
+    localStorage.setItem(KEYS.DADOS, JSON.stringify(dados));
+    localStorage.setItem(KEYS.PIN, pin);
+    
+    const encoded = encodeData(dados);
+    const link = `${window.location.origin}${window.location.pathname}#dados=${encoded}`;
+    
+    document.getElementById('linkGeradoDisplay').textContent = link;
+    document.getElementById('telaCadastro').classList.add('hidden');
+    document.getElementById('telaLink').classList.remove('hidden');
+}
+
+function copiarLink() {
+    navigator.clipboard.writeText(document.getElementById('linkGeradoDisplay').textContent)
+        .then(() => alert('✅ Link copiado!'));
+}
+
+function voltarCadastro() {
+    mostrarCadastro();
+}
+
+function ativarESalvar() {
+    if (!confirm("🚨 ATIVAR?\n\nApós ativação:\n• Este celular ficará bloqueado para novos cadastros\n• Apenas 3 tentativas de recuperação permitidas\n• Depois disso, somente via suporte técnico\n\nConfirmar?")) return;
+    
+    const codigoRecuperacao = gerarCodigoRecuperacao();
+    
+    localStorage.setItem(KEYS.STATUS, 'ativo');
+    localStorage.setItem(KEYS.RECOVERY_CODE, codigoRecuperacao);
+    localStorage.setItem(KEYS.RECOVERY_USES, MAX_USOS_RECUPERACAO.toString());
+    localStorage.setItem(KEYS.ACTIVATION_TIME, Date.now().toString());
+    localStorage.setItem(KEYS.BLOCKED, 'false'); // Garante que não está bloqueado
+    
+    mostrarAtivado(codigoRecuperacao);
+    
+    setTimeout(() => {
+        alert('🔐 Anote o Código de Recuperação!\n\nVocê tem apenas 3 tentativas. Após isso, o sistema será bloqueado permanentemente e só poderá ser desbloqueado pelo suporte técnico informando seu PIN.');
+    }, 500);
+}
+
+function gerarCodigoRecuperacao() {
+    let codigo = '';
+    for (let i = 0; i < 8; i++) codigo += Math.floor(Math.random() * 10);
+    return codigo;
+}
+
+function mostrarAtivado(codigoRecuperacao) {
+    esconderTodasCliente();
+    document.getElementById('telaAtivado').classList.remove('hidden');
+    document.getElementById('codigoRecuperacaoDisplay').textContent = codigoRecuperacao;
+    document.getElementById('contadorUsos').textContent = MAX_USOS_RECUPERACAO;
+}
+
+function finalizar() {
+    mostrarBloqueado();
+}
+
+function mostrarBloqueado() {
+    esconderTodasCliente();
+    document.getElementById('telaBloqueada').classList.remove('hidden');
+}
+
+function irParaRecuperacao() {
+    // Verifica se já está bloqueado permanentemente
+    if (localStorage.getItem(KEYS.BLOCKED) === 'true') {
+        mostrarBloqueioPermanente();
+        return;
+    }
+    
+    esconderTodasCliente();
+    document.getElementById('telaRecuperacao').classList.remove('hidden');
+    verificarTempoRecuperacao();
+    setupCodigoInputs();
+}
+
+function voltarBloqueado() {
+    mostrarBloqueado();
+}
+
+function verificarTempoRecuperacao() {
+    const activationTime = parseInt(localStorage.getItem(KEYS.ACTIVATION_TIME) || '0');
+    const agora = Date.now();
+    const diferencaHoras = (agora - activationTime) / (1000 * 60 * 60);
+    
+    const areaTimer = document.getElementById('areaTimer');
+    const areaCodigo = document.getElementById('areaCodigo');
+    
+    if (diferencaHoras < TEMPO_ESPERA_HORAS) {
+        const horasRestantes = TEMPO_ESPERA_HORAS - diferencaHoras;
+        const h = Math.floor(horasRestantes);
+        const m = Math.floor((horasRestantes - h) * 60);
+        const s = Math.floor(((horasRestantes - h) * 60 - m) * 60);
+        
+        document.getElementById('timerDisplay').textContent = 
+            `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+        
+        areaTimer.classList.remove('hidden');
+        areaCodigo.classList.add('hidden');
+        
+        setTimeout(() => {
+            if (!document.getElementById('telaRecuperacao').classList.contains('hidden')) {
+                verificarTempoRecuperacao();
+            }
+        }, 1000);
+    } else {
+        areaTimer.classList.add('hidden');
+        areaCodigo.classList.remove('hidden');
+        const usos = parseInt(localStorage.getItem(KEYS.RECOVERY_USES) || '0');
+        document.getElementById('usosRestantes').textContent = usos;
+        
+        if (usos <= 0) {
+            // Se não tem mais usos, bloqueia permanentemente
+            bloquearPermanentemente();
+        }
+    }
+}
+
+function setupCodigoInputs() {
+    const inputs = document.querySelectorAll('#telaRecuperacao .pin-input');
+    inputs.forEach((input, index) => {
+        input.value = '';
+        input.addEventListener('keyup', (e) => {
+            if (e.key >= '0' && e.key <= '9' && index < 7) inputs[index + 1].focus();
+            else if (e.key === 'Backspace' && index > 0) inputs[index - 1].focus();
+            else if (e.key === 'Enter') verificarCodigoRecuperacao();
+        });
+    });
+    if (inputs.length > 0) inputs[0].focus();
+}
+
+function verificarCodigoRecuperacao() {
+    const inputs = document.querySelectorAll('#telaRecuperacao .pin-input');
+    let codigoDigitado = '';
+    inputs.forEach(input => codigoDigitado += input.value);
+    
+    const codigoCorreto = localStorage.getItem(KEYS.RECOVERY_CODE);
+    let usosRestantes = parseInt(localStorage.getItem(KEYS.RECOVERY_USES) || '0');
+    
+    if (usosRestantes <= 0) {
+        bloquearPermanentemente();
+        return;
+    }
+    
+    if (codigoDigitado === codigoCorreto && usosRestantes > 0) {
+        // Sucesso
+        usosRestantes--;
+        localStorage.setItem(KEYS.RECOVERY_USES, usosRestantes.toString());
+        localStorage.setItem(KEYS.STATUS, 'configurando');
+        localStorage.removeItem(KEYS.ACTIVATION_TIME);
+        
+        if (usosRestantes === 0) {
+            // Se acabou as tentativas, bloqueia na próxima
+            localStorage.setItem(KEYS.BLOCKED, 'true');
+        }
+        
+        alert(`✅ Código aceito!\n\nTentativas restantes: ${usosRestantes}/3\n${usosRestantes === 0 ? '\n⚠️ ATENÇÃO: Esta foi sua última tentativa. O sistema será bloqueado permanentemente após sair.' : ''}`);
+        
+        document.getElementById('nomeLocal').value = '';
+        document.getElementById('mensagemPadrao').value = '';
+        document.getElementById('pinCliente').value = '';
+        document.getElementById('listaContatos').innerHTML = '';
+        adicionarContato();
+        
+        mostrarCadastro();
+    } else {
+        // Erro
+        usosRestantes--;
+        localStorage.setItem(KEYS.RECOVERY_USES, usosRestantes.toString());
+        document.getElementById('usosRestantes').textContent = usosRestantes;
+        
+        if (usosRestantes <= 0) {
+            bloquearPermanentemente();
+            return;
+        }
+        
+        document.getElementById('erroRecuperacao').classList.remove('hidden');
+        document.getElementById('erroRecuperacao').textContent = `Código incorreto. Tentativas restantes: ${usosRestantes}/3`;
+        
+        inputs.forEach(input => {
+            input.value = '';
+            input.style.borderColor = '#e53e3e';
+        });
+        
+        setTimeout(() => inputs.forEach(input => input.style.borderColor = '#e2e8f0'), 1000);
+        inputs[0].focus();
+    }
+}
+
+function bloquearPermanentemente() {
+    localStorage.setItem(KEYS.BLOCKED, 'true');
+    localStorage.setItem(KEYS.RECOVERY_USES, '0');
+    mostrarBloqueioPermanente();
+}
+
+function mostrarTransmissao() {
+    document.getElementById('telaAdmin').classList.add('hidden');
+    document.getElementById('sistemaCliente').classList.add('hidden');
+    document.getElementById('telaTransmissao').classList.remove('hidden');
+    
+    const dados = decodeData(window.location.hash.split('dados=')[1]);
+    if (!dados || !dados.c) {
+        alert('Link inválido!');
+        return;
+    }
+    
+    document.getElementById('tituloTransmissao').textContent = `🏠 ${dados.n}`;
+    document.getElementById('subtituloTransmissao').textContent = `💬 ${dados.m}`;
+    
+    // Mostra o PIN no footer se existir
+    if (dados.p && dados.p.length === 4) {
+        document.getElementById('pinFooter').classList.remove('hidden');
+        document.getElementById('pinDisplay').textContent = dados.p;
+    } else {
+        document.getElementById('pinFooter').classList.add('hidden');
+    }
+    
+    const container = document.getElementById('listaContatosTransmissao');
+    const colors = ['#667eea', '#764ba2', '#f093fb', '#f5576c', '#4facfe'];
+    
+    dados.c.forEach((c, i) => {
+        const card = document.createElement('a');
+        card.className = 'contato-card';
+        card.href = `https://wa.me/${c.t}?text=${encodeURIComponent(dados.m)}`;
+        card.target = '_blank';
+        card.innerHTML = `
+            <div class="avatar" style="background: ${colors[i % colors.length]};">${c.n.charAt(0).toUpperCase()}</div>
+            <div style="flex: 1;">
+                <div style="font-weight: bold; color: #2d3748; font-size: 1.1rem;">${c.n}</div>
+                <div style="color: #718096; font-size: 0.9rem;">📱 ${c.t}</div>
+            </div>
+            <div class="wa-icon">💬</div>
+        `;
+        container.appendChild(card);
+    });
+}
+</script>
+
+</body>
+</html>
